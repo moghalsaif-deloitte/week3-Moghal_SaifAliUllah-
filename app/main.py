@@ -5,6 +5,7 @@ from app.db.session import engine
 
 from app.models import cart, category, order, product, user
 
+
 from app.routers.cart_router import router as cart_router
 from app.routers.category_router import router as category_router
 from app.routers.order_router import router as order_router
