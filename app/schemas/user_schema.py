@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import (BaseModel, ConfigDict, EmailStr, Field, field_validator,)
 
 
 class UserCreate(BaseModel):
@@ -61,6 +61,20 @@ class UserCreate(BaseModel):
         if not value.isdigit():
             raise ValueError(
                 "Mobile number must contain only digits"
+            )
+
+        return value
+    @field_validator("password", mode="before")
+    @classmethod
+    def validate_password(cls, value):
+        if not isinstance(value, str):
+            raise ValueError(
+                "Password must be text"
+            )
+
+        if len(value) < 10:
+            raise ValueError(
+                "Password must contain at least 10 characters"
             )
 
         return value

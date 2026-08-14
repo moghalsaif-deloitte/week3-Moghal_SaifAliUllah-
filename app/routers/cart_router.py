@@ -4,7 +4,6 @@ from fastapi import (
     Path,
     status,
 )
-
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
@@ -12,6 +11,7 @@ from app.dependencies import require_roles
 from app.models.user import User
 from app.schemas.cart_schema import (
     CartAddRequest,
+    CartClearResponse,
     CartItemResponse,
     CartSummaryResponse,
     CartUpdateRequest,
@@ -27,13 +27,15 @@ router = APIRouter(
 
 cart_service = CartService()
 
+
 @router.get(
     "/me",
     response_model=list[CartItemResponse],
     summary="View my cart",
     description=(
-        "Returns the cart belonging to the authenticated user. "
-        "The user ID is taken from the authentication token."
+        "Returns all cart items belonging to the "
+        "authenticated user. The user ID is taken from "
+        "the authentication token."
     ),
     responses={
         401: {
@@ -50,7 +52,7 @@ cart_service = CartService()
 def get_my_cart(
     db: Session = Depends(get_db),
     current_user: User = Depends(
-        require_roles("customer", "admin")
+        require_roles("customer", "admin"),
     ),
 ):
     return cart_service.get_cart(
@@ -75,14 +77,16 @@ def get_my_cart(
             "description": "The user does not have cart access",
         },
         500: {
-            "description": "Cart summary could not be retrieved",
+            "description": (
+                "Cart summary could not be retrieved"
+            ),
         },
     },
 )
 def get_my_cart_summary(
     db: Session = Depends(get_db),
     current_user: User = Depends(
-        require_roles("customer", "admin")
+        require_roles("customer", "admin"),
     ),
 ):
     return cart_service.get_cart_summary(
@@ -103,14 +107,16 @@ def get_my_cart_summary(
     responses={
         400: {
             "description": (
-                "Product is unavailable or there is insufficient stock"
+                "Product is inactive or there is insufficient stock"
             ),
         },
         401: {
             "description": "Authentication is required",
         },
         403: {
-            "description": "Only customers can add products to a cart",
+            "description": (
+                "Only customers can add products to a cart"
+            ),
         },
         404: {
             "description": "Product not found",
@@ -121,7 +127,9 @@ def get_my_cart_summary(
             ),
         },
         500: {
-            "description": "Product could not be added to the cart",
+            "description": (
+                "Product could not be added to the cart"
+            ),
         },
     },
 )
@@ -129,7 +137,7 @@ def add_to_cart(
     request: CartAddRequest,
     db: Session = Depends(get_db),
     current_user: User = Depends(
-        require_roles("customer")
+        require_roles("customer"),
     ),
 ):
     return cart_service.add_to_cart(
@@ -143,14 +151,14 @@ def add_to_cart(
 @router.put(
     "/update/{cart_item_id}",
     response_model=CartItemResponse,
-    summary="Update a cart item",
+    summary="Update cart item quantity",
     description=(
-        "Updates the quantity of a cart item belonging to "
-        "the authenticated customer."
+        "Updates only the quantity of the selected cart item. "
+        "The cart item must belong to the authenticated customer."
     ),
     responses={
         400: {
-            "description": "Requested quantity exceeds available stock",
+            "description": "Insufficient product stock",
         },
         401: {
             "description": "Authentication is required",
@@ -169,20 +177,22 @@ def add_to_cart(
             ),
         },
         500: {
-            "description": "Cart item could not be updated",
+            "description": (
+                "Cart item could not be updated"
+            ),
         },
     },
 )
 def update_cart_item(
+    request: CartUpdateRequest,
     cart_item_id: int = Path(
         ...,
         gt=0,
         description="Positive cart item ID",
     ),
-    request: CartUpdateRequest = ...,
     db: Session = Depends(get_db),
     current_user: User = Depends(
-        require_roles("customer")
+        require_roles("customer"),
     ),
 ):
     return cart_service.update_cart_item(
@@ -194,11 +204,12 @@ def update_cart_item(
 
 
 @router.delete(
-    "/remove/{cart_item_id}",
-    summary="Remove an item from my cart",
+    "/clear",
+    response_model=CartClearResponse,
+    summary="Clear my cart",
     description=(
-        "Removes a cart item belonging to the authenticated "
-        "customer."
+        "Deletes all cart items belonging to the "
+        "authenticated customer."
     ),
     responses={
         401: {
@@ -206,37 +217,21 @@ def update_cart_item(
         },
         403: {
             "description": (
-                "The cart item does not belong to the current user"
+                "Only customers can clear the cart"
             ),
         },
-        404: {
-            "description": "Cart item not found",
-        },
-        422: {
-            "description": "Cart item ID is invalid",
-        },
         500: {
-            "description": "Cart item could not be removed",
+            "description": "Cart could not be cleared",
         },
     },
 )
-def remove_cart_item(
-    cart_item_id: int = Path(
-        ...,
-        gt=0,
-        description="Positive cart item ID",
-    ),
+def clear_cart(
     db: Session = Depends(get_db),
     current_user: User = Depends(
-        require_roles("customer")
+        require_roles("customer"),
     ),
 ):
-    cart_service.remove_cart_item(
+    return cart_service.clear_cart(
         db=db,
-        cart_item_id=cart_item_id,
         user_id=current_user.user_id,
     )
-
-    return {
-        "message": "Cart item removed successfully",
-    }

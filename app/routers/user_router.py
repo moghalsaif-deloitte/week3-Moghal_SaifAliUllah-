@@ -23,26 +23,43 @@ user_service = UserService(user_repository)
     summary="Register a new user",
     description=(
         "Creates a new customer account. "
-        "The password is validated and hashed before "
-        "it is stored in the database."
+        "The password must contain at least 10 characters "
+        "and is hashed before storage."
     ),
     responses={
         400: {
-            "description": (
-                "Email is already registered or registration "
-                "data is invalid"
-            ),
+            "description": "Email is already registered",
         },
         409: {
-            "description": (
-                "A user with this email already exists"
-            ),
+            "description": "A user with this email already exists",
         },
         422: {
-            "description": (
-                "Invalid registration data, such as an invalid "
-                "email, empty name, or short password"
-            ),
+            "description": "Invalid registration data",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "short_password": {
+                            "summary": "Password is too short",
+                            "value": {
+                                "detail": [
+                                    {
+                                        "type": "value_error",
+                                        "loc": [
+                                            "body",
+                                            "password",
+                                        ],
+                                        "msg": (
+                                            "Password must contain "
+                                            "at least 10 characters"
+                                        ),
+                                        "input": "abc123",
+                                    }
+                                ]
+                            },
+                        }
+                    }
+                }
+            },
         },
         500: {
             "description": (
@@ -51,6 +68,7 @@ user_service = UserService(user_repository)
         },
     },
 )
+
 def register_user(
     user_data: UserCreate,
     db: Session = Depends(get_db),
