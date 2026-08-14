@@ -4,7 +4,6 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.models.order import Order, OrderDetail
 
-
 class OrderRepository:
 
     def create_order(

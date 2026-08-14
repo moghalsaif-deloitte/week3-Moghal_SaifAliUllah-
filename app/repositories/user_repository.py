@@ -8,7 +8,7 @@ class UserRepository:
     def get_by_email(
         self,
         db: Session,
-        email: str
+        email: str,
     ):
         return (
             db.query(User)
@@ -19,7 +19,7 @@ class UserRepository:
     def get_by_id(
         self,
         db: Session,
-        user_id: int
+        user_id: int,
     ):
         return (
             db.query(User)
@@ -33,22 +33,18 @@ class UserRepository:
         name: str,
         email: str,
         password: str,
-        mobile: str | None
+        mobile: str | None = None,
     ):
-        new_user = User(
+        user = User(
             name=name,
             email=email,
             password=password,
-            mobile=mobile
+            mobile=mobile,
+            role="customer",
         )
 
-        try:
-            db.add(new_user)
-            db.commit()
-            db.refresh(new_user)
+        db.add(user)
+        db.commit()
+        db.refresh(user)
 
-            return new_user
-
-        except Exception:
-            db.rollback()
-            raise
+        return user

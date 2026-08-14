@@ -1,11 +1,12 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
+from app.dependencies import require_admin
 
 from app.db.session import get_db
 from app.repositories.category_repository import CategoryRepository
 from app.schemas.category_schema import CategoryCreate, CategoryResponse
 from app.services.category_service import CategoryService
-
+from app.dependencies import require_roles
 
 router = APIRouter(
     prefix="/api/categories",
@@ -25,6 +26,9 @@ def get_all_categories(db: Session = Depends(get_db)):
     "/",
     response_model=CategoryResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[
+        Depends(require_roles("admin"))
+    ],
 )
 def create_category(
     category_data: CategoryCreate,

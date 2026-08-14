@@ -1,7 +1,6 @@
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
-
 from app.models.cart import CartItem
 from app.models.product import Product
 

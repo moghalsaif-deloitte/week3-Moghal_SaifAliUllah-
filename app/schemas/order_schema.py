@@ -5,15 +5,16 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class CheckoutRequest(BaseModel):
-    user_id: int = Field(gt=0)
     payment_method: str = Field(
         min_length=1,
-        max_length=50
+        max_length=50,
     )
 
 
 class OrderDetailResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(
+        from_attributes=True,
+    )
 
     order_detail_id: int
     order_id: int
@@ -23,7 +24,9 @@ class OrderDetailResponse(BaseModel):
 
 
 class OrderResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(
+        from_attributes=True,
+    )
 
     order_id: int
     user_id: int
@@ -31,5 +34,5 @@ class OrderResponse(BaseModel):
     payment_method: str
     total_amount: Decimal
     order_details: list[OrderDetailResponse] = Field(
-        default_factory=list
+        default_factory=list,
     )

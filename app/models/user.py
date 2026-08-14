@@ -9,27 +9,33 @@ class User(Base):
     user_id = Column(
         Integer,
         primary_key=True,
-        index=True
+        index=True,
     )
 
     name = Column(
         String(100),
-        nullable=False
+        nullable=False,
     )
 
     email = Column(
-        String(255),
+        String(150),
         unique=True,
         nullable=False,
-        index=True
+        index=True,
     )
 
     password = Column(
         String(255),
-        nullable=False
+        nullable=False,
     )
 
     mobile = Column(
         String(20),
-        nullable=True
+        nullable=True,
+    )
+
+    role = Column(
+        String(20),
+        nullable=False,
+        default="customer",
     )

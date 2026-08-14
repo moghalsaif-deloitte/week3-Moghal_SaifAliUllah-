@@ -1,19 +1,28 @@
-from fastapi import APIRouter, Depends, status
+import asyncio
+import logging
+from fastapi import (APIRouter,APIRouter,BackgroundTasks,Depends,Path,status,)
 from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.session import get_db
+from app.db.session import (get_db,get_async_db)
+from app.dependencies import (get_current_user, require_roles)
+from app.models.user import User
 from app.repositories.cart_repository import CartRepository
 from app.repositories.order_repository import OrderRepository
 from app.repositories.product_repository import ProductRepository
 from app.schemas.order_schema import CheckoutRequest, OrderResponse
 from app.services.order_service import OrderService
+from app.dependencies import (
+    get_current_user,
+    require_roles,
+)
 
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/api/orders",
-    tags=["Orders"]
+    tags=["Orders"],
 )
-
 
 order_repository = OrderRepository()
 cart_repository = CartRepository()
@@ -22,49 +31,140 @@ product_repository = ProductRepository()
 order_service = OrderService(
     order_repository=order_repository,
     cart_repository=cart_repository,
-    product_repository=product_repository
+    product_repository=product_repository,
 )
 
 
 @router.post(
     "/checkout",
     response_model=OrderResponse,
-    status_code=status.HTTP_201_CREATED
+    status_code=status.HTTP_201_CREATED,
+    summary="Checkout my cart",
+    description=(
+        "Creates an order from the authenticated customer's cart, "
+        "updates product stock, and clears the cart after a "
+        "successful checkout."
+    ),
+    responses={
+        400: {
+            "description": (
+                "The cart is empty, the payment method is invalid, "
+                "or there is insufficient stock."
+            ),
+        },
+        401: {
+            "description": "Authentication is required.",
+        },
+        403: {
+            "description": "Only customers can checkout.",
+        },
+        404: {
+            "description": (
+                "A product in the cart could not be found."
+            ),
+        },
+        422: {
+            "description": (
+                "Invalid checkout data, such as a missing "
+                "payment method."
+            ),
+        },
+        500: {
+            "description": "Checkout failed because of a server error.",
+        },
+    },
 )
 def checkout(
     request: CheckoutRequest,
-    db: Session = Depends(get_db)
+    current_user: User = Depends(
+        require_roles("customer")
+    ),
+    db: Session = Depends(get_db),
 ):
     return order_service.checkout(
         db=db,
-        user_id=request.user_id,
-        payment_method=request.payment_method
+        user_id=current_user.user_id,
+        payment_method=request.payment_method,
+    )
+
+
+@router.get(
+    "/me",
+    response_model=list[OrderResponse],
+    summary="View my order history",
+    description=(
+        "Returns the order history belonging to the authenticated "
+        "user. An empty order history returns an empty list."
+    ),
+    responses={
+        401: {
+            "description": "Authentication is required.",
+        },
+        403: {
+            "description": (
+                "The user does not have permission to view orders."
+            ),
+        },
+        500: {
+            "description": (
+                "Order history could not be retrieved."
+            ),
+        },
+    },
+)
+def get_order_history(
+    current_user: User = Depends(
+        require_roles("customer", "admin")
+    ),
+    db: Session = Depends(get_db),
+):
+    return order_service.get_orders_by_user(
+        db=db,
+        user_id=current_user.user_id,
     )
 
 
 @router.get(
     "/details/{order_id}",
-    response_model=OrderResponse
+    response_model=OrderResponse,
+    summary="View order details",
+    description=(
+        "Returns the details of an order belonging to the "
+        "authenticated user."
+    ),
+    responses={
+        401: {
+            "description": "Authentication is required.",
+        },
+        404: {
+            "description": (
+                "The order was not found or does not belong "
+                "to the authenticated user."
+            ),
+        },
+        422: {
+            "description": (
+                "The order ID must be a positive integer."
+            ),
+        },
+        500: {
+            "description": (
+                "Order details could not be retrieved."
+            ),
+        },
+    },
 )
 def get_order_details(
-    order_id: int,
-    db: Session = Depends(get_db)
+    order_id: int = Path(
+        ...,
+        gt=0,
+        description="Positive order ID",
+    ),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     return order_service.get_order_details(
         db=db,
-        order_id=order_id
-    )
-
-
-@router.get(
-    "/user/{user_id}",
-    response_model=list[OrderResponse]
-)
-def get_order_history(
-    user_id: int,
-    db: Session = Depends(get_db)
-):
-    return order_service.get_orders_by_user(
-        db=db,
-        user_id=user_id
+        order_id=order_id,
+        user_id=current_user.user_id,
     )

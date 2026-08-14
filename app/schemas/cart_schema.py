@@ -4,7 +4,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class CartAddRequest(BaseModel):
-    user_id: int = Field(gt=0)
     product_id: int = Field(gt=0)
     quantity: int = Field(gt=0)
 
@@ -20,7 +19,7 @@ class CartItemResponse(BaseModel):
     quantity: int
 
     model_config = ConfigDict(
-        from_attributes=True
+        from_attributes=True,
     )
 
 
